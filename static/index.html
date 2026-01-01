@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CosyVoice2 TTS</title>
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79c0ff;
+            --success: #3fb950;
+            --warning: #d29922;
+            --error: #f85149;
+            --border: #30363d;
+            --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            background-image: 
+                radial-gradient(ellipse at top, rgba(88, 166, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom right, rgba(63, 185, 80, 0.05) 0%, transparent 50%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--success) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 1rem;
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            line-height: 1.6;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.875rem 1.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 160px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(88, 166, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--border);
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            transition: background 0.3s;
+        }
+
+        .status-indicator.ready { background: var(--success); }
+        .status-indicator.generating { 
+            background: var(--warning);
+            animation: pulse 1s infinite;
+        }
+        .status-indicator.playing { 
+            background: var(--success);
+            animation: pulse 0.5s infinite;
+        }
+        .status-indicator.error { background: var(--error); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            flex: 1;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .metrics {
+            display: flex;
+            gap: 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .audio-section {
+            margin-top: 1rem;
+        }
+
+        .audio-visualizer {
+            height: 80px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 2px;
+            padding: 0 1rem;
+        }
+
+        .waveform-bar {
+            width: 3px;
+            min-height: 4px;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: height 0.05s ease-out;
+        }
+
+        .progress-container {
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            width: 0%;
+            transition: width 0.1s ease-out;
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            font-family: var(--font-mono);
+        }
+
+        .char-count {
+            text-align: right;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        .streaming-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            background: rgba(63, 185, 80, 0.15);
+            border: 1px solid var(--success);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: var(--success);
+            margin-left: 1rem;
+        }
+
+        .streaming-indicator.active {
+            animation: stream-pulse 1s infinite;
+        }
+
+        @keyframes stream-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .stream-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CosyVoice2 TTS</h1>
+            <p class="subtitle">OpenAI-compatible streaming text-to-speech</p>
+        </header>
+
+        <div class="card">
+            <label for="text-input">Text to synthesize</label>
+            <textarea 
+                id="text-input" 
+                placeholder="Enter the text you want to convert to speech. Long texts are supported - the audio will stream and play progressively as it's generated..."
+            >Hello! This is a test of the CosyVoice text to speech system. It supports streaming audio generation with very low latency, making it perfect for real-time applications. You should hear the audio start playing within a couple of seconds, even before the full generation is complete.</textarea>
+            <div class="char-count"><span id="char-count">0</span> characters</div>
+        </div>
+
+        <div class="card">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="speed">Speed</label>
+                    <input type="number" id="speed" value="1.0" min="0.5" max="2.0" step="0.1">
+                </div>
+                <button class="btn btn-primary" id="generate-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    Generate
+                </button>
+                <button class="btn btn-secondary" id="stop-btn" disabled>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="6" y="6" width="12" height="12"></rect>
+                    </svg>
+                    Stop
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="status-bar">
+                <div class="status-indicator" id="status-indicator"></div>
+                <div class="status-text" id="status-text">Ready</div>
+                <div class="streaming-indicator" id="streaming-indicator" style="display: none;">
+                    <div class="stream-dot"></div>
+                    STREAMING
+                </div>
+                <div class="metrics">
+                    <div class="metric">
+                        <span class="metric-value" id="latency">-</span>
+                        <span class="metric-label">First Chunk</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-value" id="rtf">-</span>
+                        <span class="metric-label">RTF</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-value" id="chunks">0</span>
+                        <span class="metric-label">Chunks</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="audio-visualizer">
+                <div class="waveform" id="waveform"></div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-labels">
+                    <span id="current-time">0:00</span>
+                    <span id="total-duration">0:00</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Powered by <a href="https://github.com/FunAudioLLM/CosyVoice" target="_blank">CosyVoice2</a> with vLLM + TensorRT acceleration</p>
+        </footer>
+    </div>
+
+    <script>
+        const SAMPLE_RATE = 24000;  // CosyVoice2 uses 24kHz
+        const NUM_CHANNELS = 1;
+        const BYTES_PER_SAMPLE = 2;  // 16-bit
+
+        let audioContext = null;
+        let isGenerating = false;
+        let abortController = null;
+        let startTime = 0;
+        let scheduledTime = 0;
+        let totalSamplesReceived = 0;
+        let chunkCount = 0;
+        let allPcmData = [];
+        let isPlaying = false;
+        let gainNode = null;
+
+        // DOM elements
+        const textInput = document.getElementById('text-input');
+        const charCount = document.getElementById('char-count');
+        const speedInput = document.getElementById('speed');
+        const generateBtn = document.getElementById('generate-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusText = document.getElementById('status-text');
+        const streamingIndicator = document.getElementById('streaming-indicator');
+        const latencyDisplay = document.getElementById('latency');
+        const rtfDisplay = document.getElementById('rtf');
+        const chunksDisplay = document.getElementById('chunks');
+        const waveformContainer = document.getElementById('waveform');
+        const progressFill = document.getElementById('progress-fill');
+        const currentTimeDisplay = document.getElementById('current-time');
+        const totalDurationDisplay = document.getElementById('total-duration');
+
+        // Initialize waveform bars
+        function initWaveform() {
+            waveformContainer.innerHTML = '';
+            for (let i = 0; i < 80; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'waveform-bar';
+                bar.style.height = '4px';
+                waveformContainer.appendChild(bar);
+            }
+        }
+
+        // Update character count
+        textInput.addEventListener('input', () => {
+            charCount.textContent = textInput.value.length;
+        });
+        charCount.textContent = textInput.value.length;
+
+        // Format time as M:SS
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Update waveform visualization from PCM data
+        function updateWaveform(pcmData) {
+            const bars = waveformContainer.querySelectorAll('.waveform-bar');
+            const int16 = new Int16Array(pcmData);
+            const samplesPerBar = Math.floor(int16.length / bars.length);
+            
+            bars.forEach((bar, i) => {
+                let sum = 0;
+                const start = i * samplesPerBar;
+                for (let j = 0; j < samplesPerBar && start + j < int16.length; j++) {
+                    sum += Math.abs(int16[start + j]);
+                }
+                const avg = sum / samplesPerBar;
+                const normalized = Math.min(1, avg / 16384);
+                const height = 4 + normalized * 72;
+                bar.style.height = `${height}px`;
+            });
+        }
+
+        // Reset waveform
+        function resetWaveform() {
+            const bars = waveformContainer.querySelectorAll('.waveform-bar');
+            bars.forEach(bar => bar.style.height = '4px');
+        }
+
+        // Update status
+        function setStatus(status, text) {
+            statusIndicator.className = 'status-indicator ' + status;
+            statusText.textContent = text;
+        }
+
+        // Schedule PCM chunk for playback
+        function scheduleChunk(pcmBuffer) {
+            if (!audioContext || audioContext.state === 'closed') return;
+            
+            const int16Array = new Int16Array(pcmBuffer);
+            const float32Array = new Float32Array(int16Array.length);
+            
+            for (let i = 0; i < int16Array.length; i++) {
+                float32Array[i] = int16Array[i] / 32768.0;
+            }
+            
+            const audioBuffer = audioContext.createBuffer(NUM_CHANNELS, float32Array.length, SAMPLE_RATE);
+            audioBuffer.getChannelData(0).set(float32Array);
+            
+            const source = audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(gainNode);
+            
+            // Schedule playback
+            const currentTime = audioContext.currentTime;
+            const playTime = Math.max(currentTime, scheduledTime);
+            source.start(playTime);
+            
+            scheduledTime = playTime + audioBuffer.duration;
+            
+            return audioBuffer.duration;
+        }
+
+        // Update progress display
+        function updateProgress() {
+            if (!isPlaying || !audioContext) return;
+            
+            const currentTime = audioContext.currentTime - (scheduledTime - totalSamplesReceived / SAMPLE_RATE);
+            const totalDuration = totalSamplesReceived / SAMPLE_RATE;
+            
+            if (totalDuration > 0) {
+                const progress = Math.min(100, (Math.max(0, currentTime) / totalDuration) * 100);
+                progressFill.style.width = `${progress}%`;
+                currentTimeDisplay.textContent = formatTime(Math.max(0, currentTime));
+            }
+            
+            if (isPlaying) {
+                requestAnimationFrame(updateProgress);
+            }
+        }
+
+        // Generate speech with streaming playback
+        async function generateSpeech() {
+            const text = textInput.value.trim();
+            if (!text) {
+                setStatus('error', 'Please enter some text');
+                return;
+            }
+
+            // Reset state
+            isGenerating = true;
+            isPlaying = false;
+            chunkCount = 0;
+            totalSamplesReceived = 0;
+            allPcmData = [];
+            startTime = performance.now();
+
+            generateBtn.disabled = true;
+            stopBtn.disabled = false;
+            setStatus('generating', 'Connecting...');
+            streamingIndicator.style.display = 'none';
+            latencyDisplay.textContent = '-';
+            rtfDisplay.textContent = '-';
+            chunksDisplay.textContent = '0';
+            progressFill.style.width = '0%';
+            currentTimeDisplay.textContent = '0:00';
+            totalDurationDisplay.textContent = '0:00';
+            resetWaveform();
+
+            // Initialize audio context on user interaction
+            if (!audioContext || audioContext.state === 'closed') {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: SAMPLE_RATE
+                });
+                gainNode = audioContext.createGain();
+                gainNode.connect(audioContext.destination);
+            }
+            
+            if (audioContext.state === 'suspended') {
+                await audioContext.resume();
+            }
+            
+            scheduledTime = audioContext.currentTime + 0.1;  // Small buffer
+
+            abortController = new AbortController();
+
+            try {
+                const response = await fetch('/v1/audio/speech', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        input: text,
+                        voice: 'default',
+                        response_format: 'pcm',  // Request raw PCM for streaming
+                        speed: parseFloat(speedInput.value)
+                    }),
+                    signal: abortController.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                let firstChunkReceived = false;
+                let buffer = new Uint8Array(0);
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) break;
+
+                    if (!firstChunkReceived) {
+                        firstChunkReceived = true;
+                        const latency = ((performance.now() - startTime) / 1000).toFixed(2);
+                        latencyDisplay.textContent = latency + 's';
+                        setStatus('playing', 'Streaming audio...');
+                        streamingIndicator.style.display = 'inline-flex';
+                        streamingIndicator.classList.add('active');
+                        isPlaying = true;
+                        updateProgress();
+                    }
+
+                    // Append to buffer
+                    const newBuffer = new Uint8Array(buffer.length + value.length);
+                    newBuffer.set(buffer);
+                    newBuffer.set(value, buffer.length);
+                    buffer = newBuffer;
+
+                    // Process complete samples (each sample is 2 bytes)
+                    const completeBytes = Math.floor(buffer.length / BYTES_PER_SAMPLE) * BYTES_PER_SAMPLE;
+                    
+                    if (completeBytes > 0) {
+                        const pcmChunk = buffer.slice(0, completeBytes);
+                        buffer = buffer.slice(completeBytes);
+                        
+                        // Store for potential replay
+                        allPcmData.push(pcmChunk.buffer.slice(0));
+                        
+                        // Schedule for playback
+                        scheduleChunk(pcmChunk.buffer);
+                        
+                        // Update stats
+                        const numSamples = completeBytes / BYTES_PER_SAMPLE;
+                        totalSamplesReceived += numSamples;
+                        chunkCount++;
+                        
+                        chunksDisplay.textContent = chunkCount;
+                        
+                        const totalDuration = totalSamplesReceived / SAMPLE_RATE;
+                        totalDurationDisplay.textContent = formatTime(totalDuration);
+                        
+                        const elapsedSecs = (performance.now() - startTime) / 1000;
+                        if (totalDuration > 0) {
+                            const rtf = (elapsedSecs / totalDuration).toFixed(2);
+                            rtfDisplay.textContent = rtf;
+                        }
+                        
+                        // Update waveform with latest chunk
+                        updateWaveform(pcmChunk.buffer);
+                    }
+                }
+
+                // Generation complete
+                streamingIndicator.classList.remove('active');
+                
+                const totalDuration = totalSamplesReceived / SAMPLE_RATE;
+                const totalTime = (performance.now() - startTime) / 1000;
+                
+                setStatus('playing', `Complete: ${totalDuration.toFixed(1)}s audio in ${totalTime.toFixed(1)}s`);
+
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    setStatus('ready', 'Generation stopped');
+                } else {
+                    console.error('Error:', error);
+                    setStatus('error', 'Error: ' + error.message);
+                }
+            } finally {
+                isGenerating = false;
+                generateBtn.disabled = false;
+                stopBtn.disabled = true;
+                streamingIndicator.style.display = 'none';
+                
+                // Keep updating progress until audio finishes
+                if (audioContext && scheduledTime > audioContext.currentTime) {
+                    const checkComplete = () => {
+                        if (audioContext.currentTime >= scheduledTime - 0.1) {
+                            isPlaying = false;
+                            setStatus('ready', 'Playback complete');
+                            progressFill.style.width = '100%';
+                        } else if (isPlaying) {
+                            requestAnimationFrame(checkComplete);
+                        }
+                    };
+                    checkComplete();
+                }
+            }
+        }
+
+        // Stop generation and playback
+        function stopGeneration() {
+            if (abortController) {
+                abortController.abort();
+            }
+            if (audioContext && audioContext.state !== 'closed') {
+                audioContext.close();
+                audioContext = null;
+            }
+            isPlaying = false;
+            isGenerating = false;
+            generateBtn.disabled = false;
+            stopBtn.disabled = true;
+            streamingIndicator.style.display = 'none';
+            setStatus('ready', 'Stopped');
+            resetWaveform();
+        }
+
+        // Event listeners
+        generateBtn.addEventListener('click', generateSpeech);
+        stopBtn.addEventListener('click', stopGeneration);
+
+        // Keyboard shortcut: Ctrl+Enter to generate
+        textInput.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                generateSpeech();
+            }
+        });
+
+        // Initialize
+        initWaveform();
+        setStatus('ready', 'Ready - Enter text and click Generate');
+    </script>
+</body>
+</html>

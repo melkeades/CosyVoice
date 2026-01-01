@@ -7,7 +7,8 @@ import torchaudio
 def cosyvoice_example():
     """ CosyVoice Usage, check https://fun-audio-llm.github.io/ for more details
     """
-    cosyvoice = AutoModel(model_dir='pretrained_models/CosyVoice-300M-SFT')
+    cosyvoice = AutoModel(model_dir='pretrained_models/Fun-CosyVoice3-0.5B')
+    # cosyvoice = AutoModel(model_dir='pretrained_models/CosyVoice-300M-SFT')
     # sft usage
     print(cosyvoice.list_available_spks())
     # change stream=True for chunk stream inference
